@@ -38,7 +38,18 @@ $("guardar").onclick = () => {
 };
 $("cambiar").onclick = () => { $("config").hidden = false; };
 
+// Comandos que funcionan sin IA. Agrega aquí los tuyos.
+function comando(pregunta) {
+  const f = pregunta.toLowerCase().replace(/[¿?¡!.,]/g, "").trim();
+  if (f === "hola" || f === "hola jarvis") return "Hola, soy Jarvis. ¿En qué te ayudo?";
+  if (f.includes("qué hora es")) return "Son las " + new Date().toLocaleTimeString("es-PE", { hour: "2-digit", minute: "2-digit" });
+  if (f.includes("qué fecha es") || f.includes("qué día es")) return "Hoy es " + new Date().toLocaleDateString("es-PE", { weekday: "long", day: "numeric", month: "long" });
+  return null;
+}
+
 async function pensar(pregunta) {
+  const fija = comando(pregunta);
+  if (fija) return fija;
   if (!clave) return "Primero guarda tu clave de Gemini.";
   const mensajes = [...historial, { role: "user", parts: [{ text: pregunta }] }];
   try {
@@ -46,4 +57,64 @@ async function pensar(pregunta) {
       method: "POST",
       headers: { "Content-Type": "application/json", "x-goog-api-key": clave },
       body: JSON.stringify({
-        systemInstruction: { parts: [{ text: "Eres Jarvis, un
+        systemInstruction: { parts: [{ text: "Eres Jarvis, un asistente de voz. Responde en español, breve y sin símbolos ni listas. Ahora es " + new Date().toLocaleString("es-PE") }] },
+        contents: mensajes
+      })
+    });
+    const datos = await r.json();
+    if (!r.ok) return "Error " + r.status + ": " + datos.error.message;
+    const salida = datos.candidates[0].content.parts.filter(p => !p.thought).map(p => p.text || "").join("");
+    historial = [...mensajes, { role: "model", parts: [{ text: salida }] }].slice(-10);
+    return salida;
+  } catch (e) {
+    return "Algo falló al consultar la IA: " + e.message;
+  }
+}
+
+function modoAudio(tipo) {
+  if (navigator.audioSession) navigator.audioSession.type = tipo;
+}
+
+function hablar(mensaje) {
+  modoAudio("playback");
+  speechSynthesis.cancel();
+  const voz = new SpeechSynthesisUtterance(mensaje);
+  voz.lang = "es-MX";
+  speechSynthesis.speak(voz);
+}
+
+boton.onclick = () => {
+  if (oido) { oido.stop(); return; }
+  speechSynthesis.cancel();
+  speechSynthesis.speak(new SpeechSynthesisUtterance(" "));
+  modoAudio("play-and-record");
+  frase = "";
+  oido = new Reconocimiento();
+  oido.lang = "es-PE";
+  oido.interimResults = true;
+  oido.onresult = (e) => {
+    frase = Array.from(e.results).map(r => r[0].transcript).join("");
+    texto.textContent = "Dijiste: " + frase;
+    clearTimeout(espera);
+    espera = setTimeout(() => oido && oido.stop(), 1500);
+  };
+  oido.onerror = (e) => { texto.textContent = "No pude escucharte (" + e.error + ")."; };
+  oido.onend = async () => {
+    clearTimeout(espera);
+    oido = null;
+    boton.textContent = "Hablar";
+    if (!frase) return;
+    respuesta.textContent = "Pensando...";
+    ultima = await pensar(frase);
+    respuesta.textContent = ultima;
+    $("repetir").hidden = false;
+    hablar(ultima);
+  };
+  boton.textContent = "Escuchando";
+  oido.start();
+};
+
+$("repetir").onclick = () => hablar(ultima);
+</script>
+</body>
+</html>
