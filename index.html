@@ -125,8 +125,13 @@ function hablar(mensaje) {
   modoAudio("playback");
   speechSynthesis.cancel();
   const voz = new SpeechSynthesisUtterance(mensaje);
-  voz.lang = "es-MX";
+  const hombre = speechSynthesis.getVoices().find(v => v.lang.startsWith("es") && /jorge|juan|diego|carlos|raul|raúl|pablo/i.test(v.name));
+  if (hombre) voz.voice = hombre;
+  voz.lang = hombre ? hombre.lang : "es-MX";
+  voz.pitch = 0.9;
+  voz.rate = 1.05;
   speechSynthesis.speak(voz);
+}
 }
 
 boton.onclick = () => {
