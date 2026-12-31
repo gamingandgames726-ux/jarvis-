@@ -73,6 +73,8 @@ function comando(pregunta) {
   if (f.includes("qué fecha es") || f.includes("qué día es")) return "Hoy es " + new Date().toLocaleDateString("es-PE", { weekday: "long", day: "numeric", month: "long" });
   if (f.includes("abre") && f.includes("youtube")) return abrir("https://www.youtube.com", "YouTube");
   if (f.includes("abre") && f.includes("google")) return abrir("https://www.google.com", "Google");
+  if (f.includes("abre") && f.includes("wikipedia")) return abrir("https://es.wikipedia.org/wiki/Wikipedia:Portada", "Wikipedia");
+
   return null;
 }
 
