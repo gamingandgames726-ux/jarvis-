@@ -5,14 +5,32 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Jarvis</title>
 <style>
-body { padding: 32px 20px; background: #0d2433; color: #e8f6fa; font-family: system-ui, sans-serif; text-align: center; }
-button { border: 4px solid #5fd4ee; background: #12384d; color: #e8f6fa; font-size: 1.1rem; padding: 10px 18px; border-radius: 12px; }
-#boton { width: 160px; height: 160px; margin: 24px; border-radius: 50%; }
-input { font-size: 16px; padding: 10px; width: 80%; max-width: 320px; margin-bottom: 8px; }
+/* Cambia estos colores para personalizar tu Jarvis */
+:root { --fondo: #04121f; --luz: #3fd8ff; --texto: #dff6ff; }
+[hidden] { display: none !important; }
+body { margin: 0; min-height: 100vh; padding: 28px 20px; box-sizing: border-box; color: var(--texto);
+  font-family: "Avenir Next", "Segoe UI", sans-serif; text-align: center;
+  background: radial-gradient(circle at 50% 35%, #0e3350, var(--fondo) 70%) var(--fondo); }
+h1 { font-weight: 300; letter-spacing: .5em; padding-left: .5em; text-shadow: 0 0 14px var(--luz); }
+button { border: 1px solid var(--luz); background: transparent; color: var(--texto); font: inherit; padding: 10px 18px; border-radius: 30px; }
+input { font-size: 16px; padding: 10px 16px; width: 80%; max-width: 320px; margin-bottom: 8px; border-radius: 30px; border: 1px solid var(--luz); background: var(--fondo); color: var(--texto); }
+#boton { position: relative; width: 190px; height: 190px; margin: 40px auto; display: block; border-radius: 50%;
+  border: 3px solid var(--luz); box-shadow: 0 0 30px var(--luz), inset 0 0 45px var(--luz); }
+#boton::before, #boton::after { content: ""; position: absolute; border-radius: 50%; pointer-events: none; }
+#boton::before { inset: -16px; border: 3px dashed var(--luz); opacity: .7; animation: girar 20s linear infinite; }
+#boton::after { inset: 18px; border: 2px solid transparent; border-top-color: var(--texto); border-bottom-color: var(--texto); animation: girar 6s linear infinite reverse; }
+#boton.activo::before { animation-duration: 3s; }
+#boton.activo::after { animation-duration: 1s; }
+#boton.activo { animation: latir 1s ease-in-out infinite; }
+@keyframes girar { to { transform: rotate(360deg); } }
+@keyframes latir { 50% { box-shadow: 0 0 60px var(--luz), inset 0 0 70px var(--luz); } }
+#texto { opacity: .65; }
+#respuesta { max-width: 460px; margin: 16px auto; font-size: 1.2rem; line-height: 1.5; }
+#cambiar { border: none; opacity: .5; font-size: .85rem; }
 </style>
 </head>
 <body>
-<h1>Jarvis</h1>
+<h1>JARVIS</h1>
 <div id="config">
   <input id="clave" type="password" placeholder="Pega aquí tu clave de Gemini">
   <button id="guardar">Guardar clave</button>
@@ -103,6 +121,7 @@ boton.onclick = () => {
     clearTimeout(espera);
     oido = null;
     boton.textContent = "Hablar";
+    boton.classList.remove("activo");
     if (!frase) return;
     respuesta.textContent = "Pensando...";
     ultima = await pensar(frase);
@@ -111,6 +130,7 @@ boton.onclick = () => {
     hablar(ultima);
   };
   boton.textContent = "Escuchando";
+  boton.classList.add("activo");
   oido.start();
 };
 
