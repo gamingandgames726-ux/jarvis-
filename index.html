@@ -234,5 +234,34 @@ $("repetir").onclick = () => hablar(ultima);
   requestAnimationFrame(dibujar);
 })();
 </script>
+<script>
+// Modo manos libres
+(() => {
+  const interruptor = document.createElement("button");
+  interruptor.textContent = "Manos libres: NO";
+  boton.after(interruptor);
+  let manos = false, libre = 0;
+
+  interruptor.onclick = () => {
+    manos = !manos;
+    interruptor.textContent = "Manos libres: " + (manos ? "SÍ" : "NO");
+    if (manos !== !!oido) boton.click();
+  };
+
+  // Con manos libres solo responde si dices "Jarvis"
+  const pensarNormal = pensar;
+  pensar = async (dicho) => {
+    if (manos && !/jarvis|yarvis|jarbis|harvis/i.test(dicho)) return "";
+    return pensarNormal(dicho);
+  };
+
+  // Vuelve a escuchar cuando termina
+  setInterval(() => {
+    const quieto = manos && !oido && !speechSynthesis.speaking && respuesta.textContent !== "Pensando...";
+    libre = quieto ? libre + 1 : 0;
+    if (libre >= 2) { libre = 0; boton.click(); }
+  }, 800);
+})();
+</script>
 </body>
 </html>
