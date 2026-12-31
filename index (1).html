@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jarvis</title>
+<style>
+/* Cambia estos colores para personalizar tu Jarvis */
+:root { --fondo: #04121f; --luz: #3fd8ff; --texto: #dff6ff; }
+[hidden] { display: none !important; }
+body { margin: 0; min-height: 100vh; padding: 28px 20px; box-sizing: border-box; color: var(--texto);
+  font-family: "Avenir Next", "Segoe UI", sans-serif; text-align: center;
+  background: radial-gradient(circle at 50% 35%, #0e3350, var(--fondo) 70%) var(--fondo); }
+h1 { font-weight: 300; letter-spacing: .5em; padding-left: .5em; text-shadow: 0 0 14px var(--luz); }
+button { border: 1px solid var(--luz); background: transparent; color: var(--texto); font: inherit; padding: 10px 18px; border-radius: 30px; }
+input { font-size: 16px; padding: 10px 16px; width: 80%; max-width: 320px; margin-bottom: 8px; border-radius: 30px; border: 1px solid var(--luz); background: var(--fondo); color: var(--texto); }
+#boton { position: relative; width: 190px; height: 190px; margin: 40px auto; display: block; border-radius: 50%;
+  border: 3px solid var(--luz); box-shadow: 0 0 30px var(--luz), inset 0 0 45px var(--luz); }
+#boton::before, #boton::after { content: ""; position: absolute; border-radius: 50%; pointer-events: none; }
+#boton::before { inset: -16px; border: 3px dashed var(--luz); opacity: .7; animation: girar 20s linear infinite; }
+#boton::after { inset: 18px; border: 2px solid transparent; border-top-color: var(--texto); border-bottom-color: var(--texto); animation: girar 6s linear infinite reverse; }
+#boton.activo::before { animation-duration: 3s; }
+#boton.activo::after { animation-duration: 1s; }
+#boton.activo { animation: latir 1s ease-in-out infinite; }
+@keyframes girar { to { transform: rotate(360deg); } }
+@keyframes latir { 50% { box-shadow: 0 0 60px var(--luz), inset 0 0 70px var(--luz); } }
+#texto { opacity: .65; }
+#respuesta { max-width: 460px; margin: 16px auto; font-size: 1.2rem; line-height: 1.5; }
+#cambiar { border: none; opacity: .5; font-size: .85rem; }
+
+body { background: #01060d; }
+#fondo { position: fixed; inset: 0; width: 100%; height: 100%; z-index: -1; }
+#reloj { letter-spacing: .3em; color: var(--luz); font-size: .9rem; }
+#boton { width: 150px; height: 150px; margin: 90px auto; background: rgba(4,30,55,.85); letter-spacing: .2em; }
+#boton::before { inset: -10px; }
+h1, #reloj, #respuesta { text-shadow: 0 0 10px var(--luz); }
+</style>
+</head>
+<body>
+<canvas id="fondo"></canvas>
+<h1>JARVIS</h1>
+<div id="reloj"></div>
+<div id="config">
+  <input id="clave" type="password" placeholder="Pega aquí tu clave de Gemini">
+  <button id="guardar">Guardar clave</button>
+</div>
+<button id="boton">Hablar</button>
+<p id="texto">Toca el botón y di algo.</p>
+<p id="respuesta"></p>
+<p><button id="repetir" hidden>Escuchar respuesta</button></p>
+<p><button id="cambiar">Cambiar clave</button></p>
+<script>
+const $ = (id) => document.getElementById(id);
+const boton = $("boton"), texto = $("texto"), respuesta = $("respuesta");
+const Reconocimiento = window.SpeechRecognition || window.webkitSpeechRecognition;
+const MODELO = "gemini-3.5-flash-lite";
+let clave = localStorage.getItem("clave") || "";
+let oido = null, frase = "", ultima = "", espera, historial = [];
+
+$("config").hidden = !!clave;
+$("guardar").onclick = () => {
+  clave = $("clave").value.trim();
+  localStorage.setItem("clave", clave);
+  $("config").hidden = !!clave;
+};
+$("cambiar").onclick = () => { $("config").hidden = false; };
+
+// Comandos que funcionan sin IA. Agrega aquí los tuyos.
+function comando(pregunta) {
+  const f = pregunta.toLowerCase().replace(/[¿?¡!.,]/g, "").trim();
+  if (f === "hola" || f === "hola jarvis") return "Hola, soy Jarvis. ¿En qué te ayudo?";
+  if (f.includes("qué hora es")) return "Son las " + new Date().toLocaleTimeString("es-PE", { hour: "2-digit", minute: "2-digit" });
+  if (f.includes("qué fecha es") || f.includes("qué día es")) return "Hoy es " + new Date().toLocaleDateString("es-PE", { weekday: "long", day: "numeric", month: "long" });
+  return null;
+}
+
+async function pensar(pregunta) {
+  const fija = comando(pregunta);
+  if (fija) return fija;
+  if (!clave) return "Primero guarda tu clave de Gemini.";
+  const mensajes = [...historial, { role: "user", parts: [{ text: pregunta }] }];
+  try {
+    const r = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + MODELO + ":generateContent", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-goog-api-key": clave },
+      body: JSON.stringify({
+        systemInstruction: { parts: [{ text: "Eres Jarvis, un asistente de voz. Responde en español, breve y sin símbolos ni listas. Ahora es " + new Date().toLocaleString("es-PE") }] },
+        contents: mensajes
+      })
+    });
+    const datos = await r.json();
+    if (!r.ok) return "Error " + r.status + ": " + datos.error.message;
+    const salida = datos.candidates[0].content.parts.filter(p => !p.thought).map(p => p.text || "").join("");
+    historial = [...mensajes, { role: "model", parts: [{ text: salida }] }].slice(-10);
+    return salida;
+  } catch (e) {
+    return "Algo falló al consultar la IA: " + e.message;
+  }
+}
+
+function modoAudio(tipo) {
+  if (navigator.audioSession) navigator.audioSession.type = tipo;
+}
+
+function hablar(mensaje) {
+  modoAudio("playback");
+  speechSynthesis.cancel();
+  const voz = new SpeechSynthesisUtterance(mensaje);
+  voz.lang = "es-MX";
+  speechSynthesis.speak(voz);
+}
+
+boton.onclick = () => {
+  if (oido) { oido.stop(); return; }
+  speechSynthesis.cancel();
+  speechSynthesis.speak(new SpeechSynthesisUtterance(" "));
+  modoAudio("play-and-record");
+  frase = "";
+  oido = new Reconocimiento();
+  oido.lang = "es-PE";
+  oido.interimResults = true;
+  oido.onresult = (e) => {
+    frase = Array.from(e.results).map(r => r[0].transcript).join("");
+    texto.textContent = "Dijiste: " + frase;
+    clearTimeout(espera);
+    espera = setTimeout(() => oido && oido.stop(), 1500);
+  };
+  oido.onerror = (e) => { texto.textContent = "No pude escucharte (" + e.error + ")."; };
+  oido.onend = async () => {
+    clearTimeout(espera);
+    oido = null;
+    boton.textContent = "Hablar";
+    boton.classList.remove("activo");
+    if (!frase) return;
+    respuesta.textContent = "Pensando...";
+    ultima = await pensar(frase);
+    respuesta.textContent = ultima;
+    $("repetir").hidden = false;
+    hablar(ultima);
+  };
+  boton.textContent = "Escuchando";
+  boton.classList.add("activo");
+  oido.start();
+};
+
+$("repetir").onclick = () => hablar(ultima);
+</script>
+<script>
+// Fondo futurista: circuitos rectos y anillos (no afecta a la voz ni a la IA)
+(() => {
+  const lienzo = document.getElementById("fondo"), c = lienzo.getContext("2d");
+  const bot = document.getElementById("boton"), reloj = document.getElementById("reloj");
+  const azul = getComputedStyle(document.documentElement).getPropertyValue("--luz").trim();
+  let w, h, lineas = [];
+
+  function crear() {
+    const d = window.devicePixelRatio || 1;
+    w = innerWidth; h = innerHeight;
+    lienzo.width = w * d; lienzo.height = h * d;
+    c.setTransform(d, 0, 0, d, 0, 0);
+    // Cada línea avanza en tramos rectos, como una neurona
+    lineas = Array.from({ length: Math.round(w / 22) + 14 }, () => {
+      let x = Math.random() * w, y = Math.random() * h;
+      const p = [[x, y]];
+      for (let i = 0; i < 4; i++) {
+        const largo = (Math.random() - .5) * 180;
+        if (i % 2) y += largo; else x += largo;
+        p.push([x, y]);
+      }
+      return { p, fase: Math.random() * 4 };
+    });
+  }
+
+  function dibujar(ms) {
+    const t = ms / 1000, activo = bot.classList.contains("activo");
+    c.clearRect(0, 0, w, h);
+    c.strokeStyle = c.fillStyle = azul;
+    c.lineWidth = 1;
+    for (const { p, fase } of lineas) {
+      c.globalAlpha = .16;
+      c.beginPath();
+      p.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y));
+      c.stroke();
+      c.globalAlpha = .45;
+      for (const [x, y] of [p[0], p[4]]) c.fillRect(x - 2, y - 2, 4, 4);
+      // Pulso de luz que recorre la línea
+      const avance = (t * (activo ? 2.5 : .8) + fase) % 4;
+      const i = Math.floor(avance), r = avance - i;
+      c.globalAlpha = 1;
+      c.fillRect(p[i][0] + (p[i+1][0] - p[i][0]) * r - 1.5, p[i][1] + (p[i+1][1] - p[i][1]) * r - 1.5, 3, 3);
+    }
+    const caja = bot.getBoundingClientRect();
+    const x = caja.left + caja.width / 2, y = caja.top + caja.height / 2;
+    [[100, 3, 8, .5], [114, 10, 3, -.3], [128, 1, 5, .2], [142, 6, 2, -.12]].forEach(([radio, ancho, partes, vel], n) => {
+      const giro = t * vel * (activo ? 4 : 1), paso = Math.PI * 2 / partes;
+      c.globalAlpha = n % 2 ? .3 : .8;
+      c.lineWidth = ancho;
+      for (let i = 0; i < partes; i++) {
+        c.beginPath();
+        c.arc(x, y, radio, giro + i * paso, giro + i * paso + paso * .65);
+        c.stroke();
+      }
+    });
+    c.globalAlpha = 1;
+    reloj.textContent = new Date().toLocaleTimeString("es-PE", { hour12: false });
+    requestAnimationFrame(dibujar);
+  }
+
+  addEventListener("resize", () => { if (innerWidth !== w) crear(); else if (Math.abs(innerHeight - h) > 120) crear(); });
+  crear();
+  requestAnimationFrame(dibujar);
+})();
+</script>
+</body>
+</html>
