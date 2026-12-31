@@ -77,6 +77,7 @@ function comando(pregunta) {
   if (f.includes("abre") && f.includes("instagram")) return abrir("instagram://app", "Instagram");
   if (f.includes("abre") && f.includes("messenger")) return abrir("fb-messenger://", "Messenger");
   if (f.includes("abre") && f.includes("facebook")) return abrir("fb://", "Facebook");
+    if (f.includes("abre") && (f.includes("music") || f.includes("música"))) return abrir("brave://open-url?url=https%3A%2F%2Fmusic.youtube.com", "YouTube Music");
 
   return null;
 }
