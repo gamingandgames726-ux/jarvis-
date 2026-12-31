@@ -6,7 +6,9 @@
 <title>Jarvis</title>
 <style>
 body { padding: 32px 20px; background: #0d2433; color: #e8f6fa; font-family: system-ui, sans-serif; text-align: center; }
-#boton { width: 160px; height: 160px; margin: 24px; border-radius: 50%; border: 6px solid #5fd4ee; background: #12384d; color: #e8f6fa; font-size: 1.3rem; }
+button { border: 4px solid #5fd4ee; background: #12384d; color: #e8f6fa; font-size: 1.2rem; }
+#boton { width: 160px; height: 160px; margin: 24px; border-radius: 50%; }
+#repetir { padding: 12px 20px; border-radius: 12px; }
 </style>
 </head>
 <body>
@@ -14,47 +16,66 @@ body { padding: 32px 20px; background: #0d2433; color: #e8f6fa; font-family: sys
 <button id="boton">Hablar</button>
 <p id="texto">Toca el botón y di algo.</p>
 <p id="respuesta"></p>
+<button id="repetir" hidden>Escuchar respuesta</button>
 <script>
 const boton = document.getElementById("boton");
 const texto = document.getElementById("texto");
 const respuesta = document.getElementById("respuesta");
+const repetir = document.getElementById("repetir");
+const Reconocimiento = window.SpeechRecognition || window.webkitSpeechRecognition;
+let oido = null, frase = "", ultima = "", espera;
 
-function pensar(frase) {
-  const f = frase.toLowerCase();
+function pensar(t) {
+  const f = t.toLowerCase();
   if (f.includes("hola")) return "Hola, soy Jarvis. ¿En qué te ayudo?";
   if (f.includes("hora")) return "Son las " + new Date().toLocaleTimeString("es-PE", { hour: "2-digit", minute: "2-digit" });
   if (f.includes("fecha") || f.includes("día")) return "Hoy es " + new Date().toLocaleDateString("es-PE", { weekday: "long", day: "numeric", month: "long" });
   return "Todavía no sé responder a eso.";
 }
 
+function modoAudio(tipo) {
+  if (navigator.audioSession) navigator.audioSession.type = tipo;
+}
+
 function hablar(mensaje) {
-  respuesta.textContent = mensaje;
-  const voz = new SpeechSynthesisUtterance(mensaje);
-  voz.lang = "es-US";
+  modoAudio("playback");
   speechSynthesis.cancel();
+  const voz = new SpeechSynthesisUtterance(mensaje);
+  voz.lang = "es-MX";
   speechSynthesis.speak(voz);
 }
 
-const Reconocimiento = window.SpeechRecognition || window.webkitSpeechRecognition;
-if (!Reconocimiento) {
-  texto.textContent = "Este navegador no reconoce voz.";
-  boton.disabled = true;
-} else {
-  const oido = new Reconocimiento();
+boton.onclick = () => {
+  if (oido) { oido.stop(); return; }
+  speechSynthesis.cancel();
+  speechSynthesis.speak(new SpeechSynthesisUtterance(" "));
+  modoAudio("play-and-record");
+  frase = "";
+  oido = new Reconocimiento();
   oido.lang = "es-PE";
-  boton.onclick = () => { boton.textContent = "Escuchando"; oido.start(); };
+  oido.interimResults = true;
   oido.onresult = (e) => {
-    const frase = e.results[0][0].transcript;
+    frase = Array.from(e.results).map(r => r[0].transcript).join("");
     texto.textContent = "Dijiste: " + frase;
-    const r = pensar(frase);
-    respuesta.textContent = r;
-    respuesta.onclick = () => hablar(r);
-    oido.stop();
-    setTimeout(() => hablar(r), 800);
+    clearTimeout(espera);
+    espera = setTimeout(() => oido && oido.stop(), 1500);
   };
   oido.onerror = (e) => { texto.textContent = "No pude escucharte (" + e.error + ")."; };
-  oido.onend = () => { boton.textContent = "Hablar"; };
-}
+  oido.onend = () => {
+    clearTimeout(espera);
+    oido = null;
+    boton.textContent = "Hablar";
+    if (!frase) return;
+    ultima = pensar(frase);
+    respuesta.textContent = ultima;
+    repetir.hidden = false;
+    setTimeout(() => hablar(ultima), 500);
+  };
+  boton.textContent = "Escuchando";
+  oido.start();
+};
+
+repetir.onclick = () => hablar(ultima);
 </script>
 </body>
 </html>
