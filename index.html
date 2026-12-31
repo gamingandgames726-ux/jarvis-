@@ -90,6 +90,11 @@ function comando(pregunta) {
 // Espera a que Jarvis hable y luego abre la página
 function abrir(direccion, nombre) {
   setTimeout(() => { location.href = direccion; }, 2000);
+  const b = document.getElementById("confirmar") || document.createElement("button");
+  b.id = "confirmar";
+  b.textContent = "Abrir " + nombre;
+  b.onclick = () => { b.remove(); location.href = direccion; };
+  respuesta.after(b);
   return "Abriendo " + nombre;
 }
 
