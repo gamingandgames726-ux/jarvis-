@@ -1,1 +1,51 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jarvis</title>
+<style>
+body { padding: 32px 20px; background: #0d2433; color: #e8f6fa; font-family: system-ui, sans-serif; text-align: center; }
+#boton { width: 160px; height: 160px; margin: 24px; border-radius: 50%; border: 6px solid #5fd4ee; background: #12384d; color: #e8f6fa; font-size: 1.3rem; }
+</style>
+</head>
+<body>
+<h1>Jarvis</h1>
+<button id="boton">Hablar</button>
+<p id="texto">Toca el botón y di algo.</p>
+<p id="respuesta"></p>
+<script>
+const boton = document.getElementById("boton");
+const texto = document.getElementById("texto");
+const respuesta = document.getElementById("respuesta");
 
+function pensar(frase) {
+  const f = frase.toLowerCase();
+  if (f.includes("hola")) return "Hola, soy Jarvis. ¿En qué te ayudo?";
+  if (f.includes("hora")) return "Son las " + new Date().toLocaleTimeString("es-PE", { hour: "2-digit", minute: "2-digit" });
+  if (f.includes("fecha") || f.includes("día")) return "Hoy es " + new Date().toLocaleDateString("es-PE", { weekday: "long", day: "numeric", month: "long" });
+  return "Todavía no sé responder a eso.";
+}
+
+function hablar(mensaje) {
+  respuesta.textContent = mensaje;
+  const voz = new SpeechSynthesisUtterance(mensaje);
+  voz.lang = "es-US";
+  speechSynthesis.cancel();
+  speechSynthesis.speak(voz);
+}
+
+const Reconocimiento = window.SpeechRecognition || window.webkitSpeechRecognition;
+if (!Reconocimiento) {
+  texto.textContent = "Este navegador no reconoce voz.";
+  boton.disabled = true;
+} else {
+  const oido = new Reconocimiento();
+  oido.lang = "es-PE";
+  boton.onclick = () => { boton.textContent = "Escuchando"; oido.start(); };
+  oido.onresult = (e) => {
+    const frase = e.results[0][0].transcript;
+    texto.textContent = "Dijiste: " + frase;
+    hablar(pensar(frase));
+  };
+  oido.onerror = (e) =>
