@@ -6,76 +6,44 @@
 <title>Jarvis</title>
 <style>
 body { padding: 32px 20px; background: #0d2433; color: #e8f6fa; font-family: system-ui, sans-serif; text-align: center; }
-button { border: 4px solid #5fd4ee; background: #12384d; color: #e8f6fa; font-size: 1.2rem; }
+button { border: 4px solid #5fd4ee; background: #12384d; color: #e8f6fa; font-size: 1.1rem; padding: 10px 18px; border-radius: 12px; }
 #boton { width: 160px; height: 160px; margin: 24px; border-radius: 50%; }
-#repetir { padding: 12px 20px; border-radius: 12px; }
+input { font-size: 16px; padding: 10px; width: 80%; max-width: 320px; margin-bottom: 8px; }
 </style>
 </head>
 <body>
 <h1>Jarvis</h1>
+<div id="config">
+  <input id="clave" type="password" placeholder="Pega aquí tu clave de Gemini">
+  <button id="guardar">Guardar clave</button>
+</div>
 <button id="boton">Hablar</button>
 <p id="texto">Toca el botón y di algo.</p>
 <p id="respuesta"></p>
-<button id="repetir" hidden>Escuchar respuesta</button>
+<p><button id="repetir" hidden>Escuchar respuesta</button></p>
+<p><button id="cambiar">Cambiar clave</button></p>
 <script>
-const boton = document.getElementById("boton");
-const texto = document.getElementById("texto");
-const respuesta = document.getElementById("respuesta");
-const repetir = document.getElementById("repetir");
+const $ = (id) => document.getElementById(id);
+const boton = $("boton"), texto = $("texto"), respuesta = $("respuesta");
 const Reconocimiento = window.SpeechRecognition || window.webkitSpeechRecognition;
-let oido = null, frase = "", ultima = "", espera;
+const MODELO = "gemini-3.5-flash-lite";
+let clave = localStorage.getItem("clave") || "";
+let oido = null, frase = "", ultima = "", espera, historial = [];
 
-function pensar(t) {
-  const f = t.toLowerCase();
-  if (f.includes("hola")) return "Hola, soy Jarvis. ¿En qué te ayudo?";
-  if (f.includes("hora")) return "Son las " + new Date().toLocaleTimeString("es-PE", { hour: "2-digit", minute: "2-digit" });
-  if (f.includes("fecha") || f.includes("día")) return "Hoy es " + new Date().toLocaleDateString("es-PE", { weekday: "long", day: "numeric", month: "long" });
-  return "Todavía no sé responder a eso.";
-}
-
-function modoAudio(tipo) {
-  if (navigator.audioSession) navigator.audioSession.type = tipo;
-}
-
-function hablar(mensaje) {
-  modoAudio("playback");
-  speechSynthesis.cancel();
-  const voz = new SpeechSynthesisUtterance(mensaje);
-  voz.lang = "es-MX";
-  speechSynthesis.speak(voz);
-}
-
-boton.onclick = () => {
-  if (oido) { oido.stop(); return; }
-  speechSynthesis.cancel();
-  speechSynthesis.speak(new SpeechSynthesisUtterance(" "));
-  modoAudio("play-and-record");
-  frase = "";
-  oido = new Reconocimiento();
-  oido.lang = "es-PE";
-  oido.interimResults = true;
-  oido.onresult = (e) => {
-    frase = Array.from(e.results).map(r => r[0].transcript).join("");
-    texto.textContent = "Dijiste: " + frase;
-    clearTimeout(espera);
-    espera = setTimeout(() => oido && oido.stop(), 1500);
-  };
-  oido.onerror = (e) => { texto.textContent = "No pude escucharte (" + e.error + ")."; };
-  oido.onend = () => {
-    clearTimeout(espera);
-    oido = null;
-    boton.textContent = "Hablar";
-    if (!frase) return;
-    ultima = pensar(frase);
-    respuesta.textContent = ultima;
-    repetir.hidden = false;
-    setTimeout(() => hablar(ultima), 500);
-  };
-  boton.textContent = "Escuchando";
-  oido.start();
+$("config").hidden = !!clave;
+$("guardar").onclick = () => {
+  clave = $("clave").value.trim();
+  localStorage.setItem("clave", clave);
+  $("config").hidden = !!clave;
 };
+$("cambiar").onclick = () => { $("config").hidden = false; };
 
-repetir.onclick = () => hablar(ultima);
-</script>
-</body>
-</html>
+async function pensar(pregunta) {
+  if (!clave) return "Primero guarda tu clave de Gemini.";
+  const mensajes = [...historial, { role: "user", parts: [{ text: pregunta }] }];
+  try {
+    const r = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + MODELO + ":generateContent", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-goog-api-key": clave },
+      body: JSON.stringify({
+        systemInstruction: { parts: [{ text: "Eres Jarvis, un
