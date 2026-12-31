@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Jarvis</title>
+<title>·</title>
 <style>
 /* Cambia estos colores para personalizar tu Jarvis */
 :root { --fondo: #04121f; --luz: #3fd8ff; --texto: #dff6ff; }
@@ -68,7 +68,8 @@ $("cambiar").onclick = () => { $("config").hidden = false; };
 // Comandos que funcionan sin IA. Agrega aquí los tuyos.
 function comando(pregunta) {
   const f = pregunta.toLowerCase().replace(/[¿?¡!.,]/g, "").trim();
-  if (f === "hola" || f === "hola jarvis") return "Hola, soy Jarvis. ¿En qué te ayudo?";
+    if (f.includes("hola") && /jarvis|yarvis|jarbis|harvis/.test(f)) return "Hola, señor. ¿Cómo está?";
+    if (f.includes("muy bien") || f.includes("todo bien")) return "Me alegra, señor. ¿En qué le ayudo?";
   if (f.includes("qué hora es")) return "Son las " + new Date().toLocaleTimeString("es-PE", { hour: "2-digit", minute: "2-digit" });
   if (f.includes("qué fecha es") || f.includes("qué día es")) return "Hoy es " + new Date().toLocaleDateString("es-PE", { weekday: "long", day: "numeric", month: "long" });
     if (f.includes("mi música")) {
