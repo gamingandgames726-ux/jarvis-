@@ -71,7 +71,15 @@ function comando(pregunta) {
   if (f === "hola" || f === "hola jarvis") return "Hola, soy Jarvis. ¿En qué te ayudo?";
   if (f.includes("qué hora es")) return "Son las " + new Date().toLocaleTimeString("es-PE", { hour: "2-digit", minute: "2-digit" });
   if (f.includes("qué fecha es") || f.includes("qué día es")) return "Hoy es " + new Date().toLocaleDateString("es-PE", { weekday: "long", day: "numeric", month: "long" });
+  if (f.includes("abre") && f.includes("youtube")) return abrir("https://www.youtube.com", "YouTube");
+  if (f.includes("abre") && f.includes("google")) return abrir("https://www.google.com", "Google");
   return null;
+}
+
+// Espera a que Jarvis hable y luego abre la página
+function abrir(direccion, nombre) {
+  setTimeout(() => { location.href = direccion; }, 2000);
+  return "Abriendo " + nombre;
 }
 
 async function pensar(pregunta) {
