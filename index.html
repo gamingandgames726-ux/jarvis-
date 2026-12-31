@@ -263,5 +263,51 @@ $("repetir").onclick = () => hablar(ultima);
   }, 800);
 })();
 </script>
+<script>
+// Esfera holográfica
+(() => {
+  const estilo = document.createElement("style");
+  estilo.textContent = "#boton { width:190px; height:190px; border:none; background:transparent; box-shadow:none; color:transparent; text-shadow:none; animation:none !important; } #boton::before, #boton::after { display:none; }";
+  document.head.appendChild(estilo);
+
+  const lienzo = document.createElement("canvas");
+  lienzo.style.cssText = "position:fixed; width:190px; height:190px; pointer-events:none;";
+  document.body.appendChild(lienzo);
+  lienzo.width = lienzo.height = 380;
+  const c = lienzo.getContext("2d");
+  c.scale(2, 2);
+  const azul = getComputedStyle(document.documentElement).getPropertyValue("--luz").trim();
+
+  // Puntos repartidos sobre la esfera y líneas entre los cercanos
+  const total = 170;
+  const puntos = Array.from({ length: total }, (_, i) => {
+    const y = 1 - 2 * (i + 0.5) / total, r = Math.sqrt(1 - y * y), a = i * 2.39996;
+    return [Math.cos(a) * r, y, Math.sin(a) * r];
+  });
+  const uniones = [];
+  puntos.forEach((p, i) => puntos.forEach((q, j) => {
+    if (j > i && Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]) < 0.36) uniones.push([i, j]);
+  }));
+
+  let giro = 0;
+  function dibujar(ms) {
+    const vivo = boton.classList.contains("activo") || speechSynthesis.speaking;
+    giro += vivo ? 0.025 : 0.005;
+    const radio = 82 + (vivo ? Math.sin(ms / 120) * 6 : 0);
+    const caja = boton.getBoundingClientRect();
+    lienzo.style.left = caja.left + caja.width / 2 - 95 + "px";
+    lienzo.style.top = caja.top + caja.height / 2 - 95 + "px";
+    const vista = puntos.map(([x, y, z]) => {
+      const x2 = x * Math.cos(giro) + z * Math.sin(giro);
+      const z2 = z * Math.cos(giro) - x * Math.sin(giro);
+      return [95 + x2 * radio, 95 + y * radio, (z2 + 1) / 2];
+    });
+    c.clearRect(0, 0, 190, 190);
+    c.strokeStyle = c.fillStyle = azul;
+    c.lineWidth = 0.6;
+    for (const [i, j] of uniones) {
+      c.globalAlpha = 0.05 + vista[i][2] * 0.4;
+      c.beginPath();
+      c.moveTo(vista[i][0], vista[i][1]);
 </body>
 </html>
