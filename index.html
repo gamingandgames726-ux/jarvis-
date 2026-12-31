@@ -48,4 +48,9 @@ if (!Reconocimiento) {
     texto.textContent = "Dijiste: " + frase;
     hablar(pensar(frase));
   };
-  oido.onerror = (e) =>
+  oido.onerror = (e) => { texto.textContent = "No pude escucharte (" + e.error + ")."; };
+  oido.onend = () => { boton.textContent = "Hablar"; };
+}
+</script>
+</body>
+</html>
