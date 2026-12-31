@@ -83,6 +83,7 @@ function comando(pregunta) {
   if (f.includes("abre") && f.includes("instagram")) return abrir("instagram://app", "Instagram");
   if (f.includes("abre") && f.includes("messenger")) return abrir("fb-messenger://", "Messenger");
   if (f.includes("abre") && f.includes("facebook")) return abrir("fb://", "Facebook");
+    if (f.includes("linterna")) return abrir("shortcuts://run-shortcut?name=Linterna", "la linterna");
   return null;
 }
 
