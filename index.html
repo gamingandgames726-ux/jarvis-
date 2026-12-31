@@ -74,6 +74,9 @@ function comando(pregunta) {
   if (f.includes("abre") && f.includes("youtube")) return abrir("https://www.youtube.com", "YouTube");
   if (f.includes("abre") && f.includes("google")) return abrir("https://www.google.com", "Google");
   if (f.includes("abre") && f.includes("wikipedia")) return abrir("https://es.wikipedia.org/wiki/Wikipedia:Portada", "Wikipedia");
+  if (f.includes("abre") && f.includes("instagram")) return abrir("https://www.instagram.com/", "Instagram");
+  if (f.includes("abre") && f.includes("messenger")) return abrir("https://www.messenger.com/", "Messenger");
+  if (f.includes("abre") && f.includes("facebook")) return abrir("https://www.facebook.com/?locale=es_LA", "Facebook");
 
   return null;
 }
