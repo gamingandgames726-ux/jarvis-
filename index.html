@@ -46,7 +46,11 @@ if (!Reconocimiento) {
   oido.onresult = (e) => {
     const frase = e.results[0][0].transcript;
     texto.textContent = "Dijiste: " + frase;
-    hablar(pensar(frase));
+    const r = pensar(frase);
+    respuesta.textContent = r;
+    respuesta.onclick = () => hablar(r);
+    oido.stop();
+    setTimeout(() => hablar(r), 800);
   };
   oido.onerror = (e) => { texto.textContent = "No pude escucharte (" + e.error + ")."; };
   oido.onend = () => { boton.textContent = "Hablar"; };
