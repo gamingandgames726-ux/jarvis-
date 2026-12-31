@@ -27,10 +27,19 @@ input { font-size: 16px; padding: 10px 16px; width: 80%; max-width: 320px; margi
 #texto { opacity: .65; }
 #respuesta { max-width: 460px; margin: 16px auto; font-size: 1.2rem; line-height: 1.5; }
 #cambiar { border: none; opacity: .5; font-size: .85rem; }
+
+body { background: #01060d; }
+#fondo { position: fixed; inset: 0; width: 100%; height: 100%; z-index: -1; }
+#reloj { letter-spacing: .3em; color: var(--luz); font-size: .9rem; }
+#boton { width: 150px; height: 150px; margin: 90px auto; background: rgba(4,30,55,.85); letter-spacing: .2em; }
+#boton::before { inset: -10px; }
+h1, #reloj, #respuesta { text-shadow: 0 0 10px var(--luz); }
 </style>
 </head>
 <body>
+<canvas id="fondo"></canvas>
 <h1>JARVIS</h1>
+<div id="reloj"></div>
 <div id="config">
   <input id="clave" type="password" placeholder="Pega aquí tu clave de Gemini">
   <button id="guardar">Guardar clave</button>
@@ -135,6 +144,72 @@ boton.onclick = () => {
 };
 
 $("repetir").onclick = () => hablar(ultima);
+</script>
+<script>
+// Fondo futurista: circuitos rectos y anillos (no afecta a la voz ni a la IA)
+(() => {
+  const lienzo = document.getElementById("fondo"), c = lienzo.getContext("2d");
+  const bot = document.getElementById("boton"), reloj = document.getElementById("reloj");
+  const azul = getComputedStyle(document.documentElement).getPropertyValue("--luz").trim();
+  let w, h, lineas = [];
+
+  function crear() {
+    const d = window.devicePixelRatio || 1;
+    w = innerWidth; h = innerHeight;
+    lienzo.width = w * d; lienzo.height = h * d;
+    c.setTransform(d, 0, 0, d, 0, 0);
+    // Cada línea avanza en tramos rectos, como una neurona
+    lineas = Array.from({ length: Math.round(w / 22) + 14 }, () => {
+      let x = Math.random() * w, y = Math.random() * h;
+      const p = [[x, y]];
+      for (let i = 0; i < 4; i++) {
+        const largo = (Math.random() - .5) * 180;
+        if (i % 2) y += largo; else x += largo;
+        p.push([x, y]);
+      }
+      return { p, fase: Math.random() * 4 };
+    });
+  }
+
+  function dibujar(ms) {
+    const t = ms / 1000, activo = bot.classList.contains("activo");
+    c.clearRect(0, 0, w, h);
+    c.strokeStyle = c.fillStyle = azul;
+    c.lineWidth = 1;
+    for (const { p, fase } of lineas) {
+      c.globalAlpha = .16;
+      c.beginPath();
+      p.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y));
+      c.stroke();
+      c.globalAlpha = .45;
+      for (const [x, y] of [p[0], p[4]]) c.fillRect(x - 2, y - 2, 4, 4);
+      // Pulso de luz que recorre la línea
+      const avance = (t * (activo ? 2.5 : .8) + fase) % 4;
+      const i = Math.floor(avance), r = avance - i;
+      c.globalAlpha = 1;
+      c.fillRect(p[i][0] + (p[i+1][0] - p[i][0]) * r - 1.5, p[i][1] + (p[i+1][1] - p[i][1]) * r - 1.5, 3, 3);
+    }
+    const caja = bot.getBoundingClientRect();
+    const x = caja.left + caja.width / 2, y = caja.top + caja.height / 2;
+    [[100, 3, 8, .5], [114, 10, 3, -.3], [128, 1, 5, .2], [142, 6, 2, -.12]].forEach(([radio, ancho, partes, vel], n) => {
+      const giro = t * vel * (activo ? 4 : 1), paso = Math.PI * 2 / partes;
+      c.globalAlpha = n % 2 ? .3 : .8;
+      c.lineWidth = ancho;
+      for (let i = 0; i < partes; i++) {
+        c.beginPath();
+        c.arc(x, y, radio, giro + i * paso, giro + i * paso + paso * .65);
+        c.stroke();
+      }
+    });
+    c.globalAlpha = 1;
+    reloj.textContent = new Date().toLocaleTimeString("es-PE", { hour12: false });
+    requestAnimationFrame(dibujar);
+  }
+
+  addEventListener("resize", () => { if (innerWidth !== w) crear(); else if (Math.abs(innerHeight - h) > 120) crear(); });
+  crear();
+  requestAnimationFrame(dibujar);
+})();
 </script>
 </body>
 </html>
